@@ -191,7 +191,7 @@
       </section>
 
       <section class="card" aria-labelledby="bankTitle">
-        <h2 id="bankTitle">Bank Information and QBO Close Date</h2>
+        <h2 id="bankTitle">Bank Information</h2>
         <div class="grid">
           <div class="field">
             <label for="bankDate">Bank debit date</label>
@@ -200,11 +200,6 @@
           <div class="field">
             <label for="bankAmount">Bank debit amount</label>
             <input id="bankAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
-          </div>
-          <div class="field">
-            <label for="closingDate">QBO closing date</label>
-            <input id="closingDate" type="date">
-            <p class="hint">Both journal dates must be after this date.</p>
           </div>
         </div>
         <div class="duplicate-check">
@@ -341,7 +336,7 @@
 
       const dom = Object.fromEntries([
         "clientSelect", "reportFile", "fileInfo", "periodEndDate", "bankDate",
-        "bankAmount", "closingDate", "qboDuplicateCheck", "processButton",
+        "bankAmount", "qboDuplicateCheck", "processButton",
         "replaceButton", "message", "validationSection", "validationList",
         "summarySection", "summaryGrid", "payrollJeSection", "payrollJeMeta",
         "payrollJeTable", "paymentJeSection", "paymentJeMeta", "paymentJeTable",
@@ -893,26 +888,23 @@
         let duplicateText = "Could not verify duplicate status";
         let duplicateError = "";
         const payDate = report && report.payDates.length === 1 ? report.payDates[0] : "";
-        const dateInputsPresent = !!(payDate && inputs.periodEndDate && inputs.bankDate && inputs.closingDate);
-        const datesAfterClose = dateInputsPresent &&
-          inputs.periodEndDate > inputs.closingDate && inputs.bankDate > inputs.closingDate;
+        const dateInputsPresent = !!(payDate && inputs.periodEndDate && inputs.bankDate);
         try {
           const key = `${client.id}|${payDate}`;
           const alreadyExported = payDate ? readExportedKeys().includes(key) : false;
           const userConfirmed = dom.qboDuplicateCheck.checked;
-          duplicatePass = dateInputsPresent && datesAfterClose && !alreadyExported && userConfirmed;
+          duplicatePass = dateInputsPresent && !alreadyExported && userConfirmed;
           duplicateText = [
             alreadyExported ? "Already exported in this browser" : "No local duplicate",
-            userConfirmed ? "QBO duplicate check confirmed" : "Confirm QBO has no existing JE",
-            datesAfterClose ? "Both dates after close" : "Enter dates after the QBO closing date"
+            userConfirmed ? "QBO duplicate check confirmed" : "Confirm QBO has no existing JE"
           ].join("; ");
         } catch (error) {
           duplicateError = error.message;
         }
-        pushValidation(results, "8. Duplicate and closing date check", duplicatePass,
-          "No duplicate; both JE dates after closing date",
+        pushValidation(results, "8. Duplicate check", duplicatePass,
+          "No duplicate; QBO duplicate check confirmed",
           duplicateText,
-          duplicatePass ? "" : duplicateError || "Check QBO for an existing pair, confirm the checkbox, and ensure the period-end and bank dates are both after the closing date.");
+          duplicatePass ? "" : duplicateError || "Check QBO for an existing pair and confirm the checkbox.");
 
         if (parseError) {
           results.forEach(result => {
@@ -1086,7 +1078,7 @@
           "1. Correct company", "2. Single payroll period",
           "3. Payroll lines equal Pay Total", "4. Employer contribution lines equal total",
           "5. Account mapping", "6. Bank reconciliation",
-          "7. Both journal entries balance", "8. Duplicate and closing date check"
+          "7. Both journal entries balance", "8. Duplicate check"
         ].map(name => ({
           name, pass: false, expected: "Readable Pinnacle PDF",
           actual: "Not available", explanation: `PDF processing failed: ${error.message}`
@@ -1111,12 +1103,11 @@
         const inputs = {
           periodEndDate: parseDate(dom.periodEndDate.value),
           bankDate: parseDate(dom.bankDate.value),
-          bankAmount: centsFromText(dom.bankAmount.value),
-          closingDate: parseDate(dom.closingDate.value)
+          bankAmount: centsFromText(dom.bankAmount.value)
         };
         if (!inputs.periodEndDate || !inputs.bankDate || inputs.bankAmount === null ||
-            inputs.bankAmount <= 0 || !inputs.closingDate) {
-          setMessage("Enter a valid period-end date, bank debit date, positive bank debit amount, and QBO closing date.", "error");
+            inputs.bankAmount <= 0) {
+          setMessage("Enter a valid period-end date, bank debit date, and positive bank debit amount.", "error");
           return;
         }
         const client = currentClient();
@@ -1237,7 +1228,7 @@
       });
       dom.processButton.addEventListener("click", processPayroll);
       [
-        dom.periodEndDate, dom.bankDate, dom.bankAmount, dom.closingDate,
+        dom.periodEndDate, dom.bankDate, dom.bankAmount,
         dom.qboDuplicateCheck, dom.clientCompany, dom.clientPrefix, dom.bankAccount
       ].forEach(input => {
         input.addEventListener("input", invalidateProcessing);
