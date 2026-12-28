@@ -1,0 +1,1406 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pinnacle Payroll Processing</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #142b46;
+      --navy-deep: #10233a;
+      --blue: #1769aa;
+      --blue-hover: #105687;
+      --ink: #24364a;
+      --muted: #64748b;
+      --line: #dce3eb;
+      --surface: #fff;
+      --page: #f3f6f9;
+      --green: #176b3a;
+      --green-bg: #e8f5ed;
+      --red: #a52c2c;
+      --red-bg: #fcecec;
+      --yellow: #8a5b00;
+      --yellow-bg: #fff5d8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font: 14px/1.45 "Segoe UI", Arial, sans-serif;
+    }
+    button, input, select { font: inherit; }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar {
+      flex: 0 0 230px;
+      padding: 22px 14px;
+      background: var(--navy);
+      color: #fff;
+    }
+    .brand { margin: 0 8px 26px; font-size: 15px; font-weight: 700; letter-spacing: .02em; }
+    .nav-item {
+      display: block;
+      width: 100%;
+      padding: 11px 12px;
+      border: 0;
+      border-radius: 5px;
+      background: #1d5e98;
+      color: #fff;
+      text-align: left;
+      font-weight: 600;
+    }
+    main { flex: 1; min-width: 0; padding: 24px clamp(16px, 3vw, 38px) 40px; }
+    .page-title { margin: 0 0 4px; font-size: 23px; line-height: 1.25; }
+    .page-subtitle { margin: 0 0 20px; color: var(--muted); }
+    .card {
+      margin: 0 0 14px;
+      padding: 17px 19px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      box-shadow: 0 1px 2px rgba(20, 43, 70, .035);
+    }
+    .card h2 { margin: 0 0 13px; font-size: 16px; }
+    .card h3 { margin: 15px 0 8px; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
+    .field { min-width: 0; }
+    label { display: block; margin: 0 0 5px; font-size: 12px; font-weight: 650; color: #43566b; }
+    input, select {
+      width: 100%;
+      min-height: 37px;
+      padding: 7px 9px;
+      border: 1px solid #c9d3df;
+      border-radius: 4px;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:focus, select:focus, button:focus-visible {
+      outline: 2px solid rgba(23, 105, 170, .3);
+      outline-offset: 1px;
+      border-color: var(--blue);
+    }
+    input[type="file"] { padding: 5px; }
+    .hint { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .file-info { margin: 9px 0 0; font-size: 12px; color: #43566b; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 13px; }
+    .btn {
+      min-height: 36px;
+      padding: 7px 13px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: var(--blue);
+      color: #fff;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: var(--blue-hover); }
+    .btn:disabled { opacity: .48; cursor: not-allowed; }
+    .btn.secondary { border-color: #b8c5d3; background: #fff; color: var(--ink); }
+    .btn.secondary:hover:not(:disabled) { background: #f0f4f8; }
+    .btn.danger { border-color: #e0bcbc; background: #fff; color: var(--red); }
+    .btn.small { min-height: 30px; padding: 4px 9px; font-size: 12px; }
+    .status-message {
+      display: none;
+      margin: 12px 0 0;
+      padding: 9px 11px;
+      border-radius: 4px;
+      white-space: pre-wrap;
+    }
+    .status-message.error { display: block; background: var(--red-bg); color: var(--red); }
+    .status-message.success { display: block; background: var(--green-bg); color: var(--green); }
+    .status-message.pending { display: block; background: var(--yellow-bg); color: var(--yellow); }
+    .validation-table { min-width: 760px; }
+    .validation-table tr.pass td { background: #fbfefc; }
+    .validation-table tr.fail td { background: #fffafa; }
+    .validation-table tr.fail td { border-bottom-color: #efcaca; }
+    .badge { display: inline-block; width: fit-content; padding: 2px 7px; border-radius: 12px; font-size: 11px; font-weight: 750; }
+    .badge.pass { background: var(--green-bg); color: var(--green); }
+    .badge.fail { background: var(--red-bg); color: var(--red); }
+    .validation-detail { color: #4a5a6c; font-size: 12px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    .summary-item { padding: 10px 11px; border: 1px solid var(--line); border-radius: 4px; }
+    .summary-label { display: block; color: var(--muted); font-size: 11px; }
+    .summary-value { display: block; margin-top: 2px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid #e6ebf0; text-align: left; vertical-align: top; }
+    th { background: #eef2f6; color: #42556a; font-size: 11px; font-weight: 700; }
+    td { font-size: 12px; }
+    td.money, th.money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tfoot td { border-top: 2px solid #aebbc9; border-bottom: 0; font-weight: 750; }
+    .je-heading { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin: 14px 0 8px; }
+    .je-heading h3 { margin: 0; }
+    .je-meta { color: var(--muted); font-size: 12px; }
+    .approval-check { display: flex; gap: 8px; align-items: flex-start; margin: 13px 0 0; }
+    .approval-check input { flex: 0 0 auto; width: 16px; min-height: 16px; margin: 2px 0 0; }
+    .approval-check label { margin: 0; font-weight: 500; line-height: 1.4; }
+    details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+    summary { cursor: pointer; font-weight: 700; }
+    .mapping-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 11px 0; }
+    .mapping-table { min-width: 760px; }
+    .mapping-table input { min-width: 135px; min-height: 32px; padding: 5px 7px; font-size: 12px; }
+    .mapping-table td:first-child { min-width: 180px; }
+    .section-note { margin: 5px 0 12px; color: var(--muted); font-size: 12px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 900px) {
+      .sidebar { flex-basis: 185px; }
+      .grid, .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 650px) {
+      .app { display: block; }
+      .sidebar { padding: 12px; }
+      .brand { margin: 0 0 9px; }
+      .nav-item { width: auto; min-width: 170px; }
+      main { padding: 18px 12px 30px; }
+      .grid, .summary-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <p class="brand">PINNACLE PAYROLL</p>
+      <button class="nav-item" type="button" aria-current="page">Payroll Processing</button>
+    </aside>
+    <main>
+      <h1 class="page-title">Payroll Processing</h1>
+      <p class="page-subtitle">Review and prepare Pinnacle payroll journal entries for QBO. Nothing is posted to QBO.</p>
+
+      <section class="card" aria-labelledby="uploadTitle">
+        <h2 id="uploadTitle">Payroll Report Upload</h2>
+        <div class="grid">
+          <div class="field">
+            <label for="clientSelect">Select client</label>
+            <select id="clientSelect"></select>
+          </div>
+          <div class="field">
+            <label for="reportFile">Pinnacle Payroll Allocation Report (PDF)</label>
+            <input id="reportFile" type="file" accept=".pdf,application/pdf">
+            <p class="hint">PDF.js loads from a CDN; report contents are processed locally and are not uploaded. Employee-level details are not displayed or saved.</p>
+            <p class="file-info" id="fileInfo">No report selected.</p>
+          </div>
+          <div class="field">
+            <label for="periodEndDate">Payroll period end date</label>
+            <input id="periodEndDate" type="date">
+            <p class="hint">Enter the verified period-end date from the Pinnacle invoice.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="bankTitle">
+        <h2 id="bankTitle">Bank Information and QBO Close Date</h2>
+        <div class="grid">
+          <div class="field">
+            <label for="bankDate">Bank debit date</label>
+            <input id="bankDate" type="date">
+          </div>
+          <div class="field">
+            <label for="bankAmount">Bank debit amount</label>
+            <input id="bankAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label for="closingDate">QBO closing date</label>
+            <input id="closingDate" type="date">
+            <p class="hint">Both journal dates must be after this date.</p>
+          </div>
+        </div>
+        <div class="approval-check">
+          <input id="qboDuplicateCheck" type="checkbox">
+          <label for="qboDuplicateCheck">I checked QBO and confirmed no journal entry already exists for this client and pay date.</label>
+        </div>
+      </section>
+
+      <div class="toolbar">
+        <button id="processButton" class="btn" type="button">Process Payroll</button>
+        <button id="replaceButton" class="btn secondary" type="button" hidden>Replace Report</button>
+      </div>
+      <div id="message" class="status-message" role="status" aria-live="polite"></div>
+
+      <section id="validationSection" class="card" hidden aria-labelledby="validationTitle">
+        <h2 id="validationTitle">Validation Results</h2>
+        <div id="validationList" class="table-wrap"></div>
+      </section>
+
+      <section id="summarySection" class="card" hidden aria-labelledby="summaryTitle">
+        <h2 id="summaryTitle">Payroll Summary</h2>
+        <div id="summaryGrid" class="summary-grid"></div>
+      </section>
+
+      <section id="payrollJeSection" class="card" hidden aria-labelledby="payrollJeTitle">
+        <div class="je-heading">
+          <h2 id="payrollJeTitle">Payroll Journal Entry Preview</h2>
+          <span id="payrollJeMeta" class="je-meta"></span>
+        </div>
+        <div id="payrollJeTable" class="table-wrap"></div>
+      </section>
+
+      <section id="paymentJeSection" class="card" hidden aria-labelledby="paymentJeTitle">
+        <div class="je-heading">
+          <h2 id="paymentJeTitle">Payment Journal Entry Preview</h2>
+          <span id="paymentJeMeta" class="je-meta"></span>
+        </div>
+        <div id="paymentJeTable" class="table-wrap"></div>
+      </section>
+
+      <section id="approvalSection" class="card" hidden aria-labelledby="approvalTitle">
+        <h2 id="approvalTitle">Approval</h2>
+        <p class="section-note">A different person must approve the entries before any final CSV can be downloaded.</p>
+        <div class="grid">
+          <div class="field">
+            <label for="preparedBy">Prepared by</label>
+            <input id="preparedBy" type="text" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="approvedBy">Approved by</label>
+            <input id="approvedBy" type="text" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="approvalDate">Approval date</label>
+            <input id="approvalDate" type="date">
+          </div>
+        </div>
+        <div class="field" style="max-width:320px;margin-top:12px">
+          <label for="approvalStatus">Approval status</label>
+          <select id="approvalStatus">
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+          </select>
+        </div>
+        <div id="approvalMessage" class="status-message pending"></div>
+      </section>
+
+      <section id="exportSection" class="card" hidden aria-labelledby="exportTitle">
+        <h2 id="exportTitle">Export Options</h2>
+        <p class="section-note">CSV files are prepared for manual import into QBO. The app does not connect to or post to QBO.</p>
+        <div class="toolbar">
+          <button id="exportPayroll" class="btn" type="button">Export Payroll JE (CSV)</button>
+          <button id="exportPayment" class="btn" type="button">Export Payment JE (CSV)</button>
+          <button id="exportCombined" class="btn" type="button">Export Combined Journal Entries (CSV)</button>
+          <button id="exportReport" class="btn secondary" type="button">Export Processing Report</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="mappingsTitle">
+        <h2 id="mappingsTitle">Client and Account Mappings</h2>
+        <p class="section-note">Mappings are specific to each client. New clients start with blank accounts and must be verified before use.</p>
+        <details>
+          <summary>Edit account mappings or add a client</summary>
+          <div class="grid">
+            <div class="field">
+              <label for="clientCompany">Report company name</label>
+              <input id="clientCompany" type="text">
+            </div>
+            <div class="field">
+              <label for="clientPrefix">Journal reference prefix</label>
+              <input id="clientPrefix" type="text" maxlength="12">
+            </div>
+            <div class="field">
+              <label for="bankAccount">Bank credit account</label>
+              <input id="bankAccount" type="text" placeholder="1001 Checking Operating">
+            </div>
+          </div>
+          <div class="mapping-toolbar">
+            <button id="addMapping" class="btn secondary small" type="button">Add mapping row</button>
+            <button id="saveClientMapping" class="btn secondary small" type="button">Save client mapping</button>
+            <button id="addClient" class="btn secondary small" type="button">Add client</button>
+          </div>
+          <div id="mappingError" class="status-message error" role="alert"></div>
+          <div class="table-wrap">
+            <table class="mapping-table">
+              <thead>
+                <tr><th>Report description</th><th>Debit account</th><th>Credit account</th><th></th></tr>
+              </thead>
+              <tbody id="mappingRows"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const PDFJS_VERSION = "3.11.174";
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.js`;
+      }
+
+      const payDescriptions = [
+        "Class Hours", "COMMISSION $", "HOLIDAY", "REGULAR PAY", "REG1",
+        "Retail Commission", "SICK", "TIPS Credit Card", "Training"
+      ];
+      const contributionDescriptions = [
+        "ADMIN FEE", "MEDICARE - EMPLOYER", "OASDI - EMPLOYER",
+        "FEDERAL UNEMPLOYMENT", "NY SUTA", "PES ENHANCED HDHP",
+        "RETIREMENT MATCH", "State Disability Ins"
+      ];
+      const descriptionNames = [...payDescriptions, "Pay Total", ...contributionDescriptions];
+
+      const luxuryClient = {
+        id: "luxury-day-spa-rochester",
+        name: "Luxury Day Spa Rochester LLC",
+        companyName: "Luxury Day Spa Rochester LLC",
+        prefix: "LDS",
+        bankAccount: "1001 Checking Operating",
+        mappings: [
+          ...payDescriptions.map(description => ({
+            description,
+            debit: description === "TIPS Credit Card"
+              ? "2290 Payroll wages and tax to pay:Tips Payable"
+              : "5000 Payroll expenses:Wages",
+            credit: ""
+          })),
+          { description: "Pay Total", debit: "", credit: "2200 Payroll wages and tax to pay:Accrued Wages" },
+          { description: "ADMIN FEE", debit: "7870 Professional Fees:Payroll Services", credit: "2400 Payroll wages and tax to pay:Accrued Expenses" },
+          { description: "MEDICARE - EMPLOYER", debit: "5210 Payroll expenses:Payroll taxes:FICA", credit: "2210 Payroll wages and tax to pay:Federal Payroll Tax Payable" },
+          { description: "OASDI - EMPLOYER", debit: "5210 Payroll expenses:Payroll taxes:FICA", credit: "2210 Payroll wages and tax to pay:Federal Payroll Tax Payable" },
+          { description: "FEDERAL UNEMPLOYMENT", debit: "5230 Payroll expenses:Payroll taxes:Federal Unemployment", credit: "2215 Payroll wages and tax to pay:Federal Unemployment Tax Payable" },
+          { description: "NY SUTA", debit: "5240 Payroll expenses:Payroll taxes:State Unemployment", credit: "2225 Payroll wages and tax to pay:State Unemployment Tax Payable" },
+          { description: "PES ENHANCED HDHP", debit: "5300 Payroll expenses:Employee benefits:Health Insurance", credit: "2255 Payroll wages and tax to pay:Health Savings Account" },
+          { description: "RETIREMENT MATCH", debit: "5330 Payroll expenses:Employee benefits:401k Employer Contribution", credit: "2230 Payroll wages and tax to pay:401k Liabilities" },
+          { description: "State Disability Ins", debit: "5250 Payroll expenses:Employee benefits:Disability", credit: "2280 Payroll wages and tax to pay:Accrued Disability" }
+        ]
+      };
+
+      const dom = Object.fromEntries([
+        "clientSelect", "reportFile", "fileInfo", "periodEndDate", "bankDate",
+        "bankAmount", "closingDate", "qboDuplicateCheck", "processButton",
+        "replaceButton", "message", "validationSection", "validationList",
+        "summarySection", "summaryGrid", "payrollJeSection", "payrollJeMeta",
+        "payrollJeTable", "paymentJeSection", "paymentJeMeta", "paymentJeTable",
+        "approvalSection", "preparedBy", "approvedBy", "approvalDate",
+        "approvalStatus", "approvalMessage", "exportSection", "exportPayroll",
+        "exportPayment", "exportCombined", "exportReport", "clientCompany",
+        "clientPrefix", "bankAccount", "mappingRows", "mappingError",
+        "addMapping", "saveClientMapping", "addClient"
+      ].map(id => [id, document.getElementById(id)]));
+
+      const CLIENTS_KEY = "pinnaclePayrollQbo.clients.v1";
+      const EXPORTED_KEY = "pinnaclePayrollQbo.exported.v1";
+      let storageLoadError = "";
+      let clients = loadClients();
+      let selectedFile = null;
+      let currentProcessing = null;
+      let validationPassed = false;
+
+      function loadClients() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(CLIENTS_KEY) || "[]");
+          const validSaved = Array.isArray(saved) ? saved.filter(isClient) : [];
+          const base = structuredClone(luxuryClient);
+          const existing = validSaved.find(item => item.id === base.id);
+          return [existing || base, ...validSaved.filter(item => item.id !== base.id)];
+        } catch (error) {
+          console.error(error);
+          storageLoadError = "Browser storage is unavailable. Duplicate checks and saved client mappings cannot be used; enable local storage and reload this page.";
+          return [structuredClone(luxuryClient)];
+        }
+      }
+
+      function isClient(value) {
+        return value && typeof value.id === "string" &&
+          typeof value.name === "string" && typeof value.companyName === "string" &&
+          typeof value.prefix === "string" && typeof value.bankAccount === "string" &&
+          Array.isArray(value.mappings) &&
+          value.mappings.every(row => row && typeof row.description === "string" &&
+            typeof row.debit === "string" && typeof row.credit === "string");
+      }
+
+      function saveClients() {
+        try {
+          localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+          return true;
+        } catch (error) {
+          console.error(error);
+          showMappingError("Could not save client mappings in this browser. Check browser storage permissions and try again.");
+          return false;
+        }
+      }
+
+      function currentClient() {
+        return clients.find(client => client.id === dom.clientSelect.value) || clients[0];
+      }
+
+      function setMessage(text, kind) {
+        dom.message.textContent = text || "";
+        dom.message.className = text ? `status-message ${kind || "pending"}` : "status-message";
+      }
+
+      function showMappingError(text) {
+        dom.mappingError.textContent = text || "";
+        dom.mappingError.className = text ? "status-message error" : "status-message";
+      }
+
+      function normalizeLabel(value) {
+        return String(value || "").trim().replace(/\s+/g, " ").replace(/:$/, "").toUpperCase();
+      }
+
+      function populateClientSelect(selectedId) {
+        dom.clientSelect.replaceChildren();
+        clients.forEach(client => {
+          const option = document.createElement("option");
+          option.value = client.id;
+          option.textContent = client.name;
+          dom.clientSelect.append(option);
+        });
+        if (selectedId && clients.some(client => client.id === selectedId)) {
+          dom.clientSelect.value = selectedId;
+        }
+        renderMappingEditor();
+      }
+
+      function accountField(value, label) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = value || "";
+        input.setAttribute("aria-label", label);
+        return input;
+      }
+
+      function renderMappingEditor() {
+        const client = currentClient();
+        if (!client) return;
+        dom.clientCompany.value = client.companyName;
+        dom.clientPrefix.value = client.prefix;
+        dom.bankAccount.value = client.bankAccount;
+        dom.mappingRows.replaceChildren();
+        client.mappings.forEach((mapping, index) => {
+          const row = document.createElement("tr");
+          const descCell = document.createElement("td");
+          const debitCell = document.createElement("td");
+          const creditCell = document.createElement("td");
+          const actionCell = document.createElement("td");
+          const description = accountField(mapping.description, "Report description");
+          const debit = accountField(mapping.debit, `${mapping.description} debit account`);
+          const credit = accountField(mapping.credit, `${mapping.description} credit account`);
+          description.addEventListener("input", () => {
+            mapping.description = description.value;
+            invalidateProcessing();
+          });
+          debit.addEventListener("input", () => {
+            mapping.debit = debit.value;
+            invalidateProcessing();
+          });
+          credit.addEventListener("input", () => {
+            mapping.credit = credit.value;
+            invalidateProcessing();
+          });
+          descCell.append(description);
+          debitCell.append(debit);
+          creditCell.append(credit);
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "btn danger small";
+          remove.textContent = "Remove";
+          remove.setAttribute("aria-label", `Remove mapping ${mapping.description || index + 1}`);
+          remove.addEventListener("click", () => {
+            client.mappings.splice(index, 1);
+            renderMappingEditor();
+          });
+          actionCell.append(remove);
+          row.append(descCell, debitCell, creditCell, actionCell);
+          dom.mappingRows.append(row);
+        });
+      }
+
+      function updateClientSettingsFromInputs() {
+        const client = currentClient();
+        client.companyName = dom.clientCompany.value.trim();
+        client.prefix = dom.clientPrefix.value.trim().toUpperCase();
+        client.bankAccount = dom.bankAccount.value.trim();
+      }
+
+      function addMappingRow(description) {
+        currentClient().mappings.push({ description: description || "", debit: "", credit: "" });
+        renderMappingEditor();
+      }
+
+      function addNewClient() {
+        const name = window.prompt("Enter the client name.");
+        if (name === null) return;
+        const cleanName = name.trim();
+        if (!cleanName) {
+          showMappingError("Client name is required.");
+          return;
+        }
+        if (clients.some(client => normalizeLabel(client.name) === normalizeLabel(cleanName))) {
+          showMappingError("A client with that name already exists.");
+          return;
+        }
+        const companyName = window.prompt("Enter the exact company name expected in the Pinnacle report.");
+        if (companyName === null) return;
+        const prefix = window.prompt("Enter a unique journal reference prefix (letters and numbers only).");
+        if (prefix === null) return;
+        const normalizedPrefix = prefix.trim().toUpperCase();
+        if (!/^[A-Z0-9]{2,12}$/.test(normalizedPrefix) ||
+            clients.some(client => client.prefix.toUpperCase() === normalizedPrefix)) {
+          showMappingError("Use a unique journal prefix of 2–12 letters or numbers.");
+          return;
+        }
+        const newClient = {
+          id: `client-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          name: cleanName,
+          companyName: companyName.trim(),
+          prefix: normalizedPrefix,
+          bankAccount: "",
+          mappings: descriptionNames.map(description => ({ description, debit: "", credit: "" }))
+        };
+        clients.push(newClient);
+        if (!saveClients()) {
+          clients.pop();
+          return;
+        }
+        populateClientSelect(newClient.id);
+        showMappingError("");
+        setMessage("New client created with blank account mappings. Verify every account and the bank account before processing.", "pending");
+      }
+
+      function parseDate(value) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return null;
+        const date = new Date(`${value}T00:00:00`);
+        return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : value;
+      }
+
+      function parsePdfDate(text) {
+        const match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (!match) return null;
+        const month = Number(match[1]);
+        const day = Number(match[2]);
+        const year = Number(match[3]);
+        const date = new Date(year, month - 1, day);
+        if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+        return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      }
+
+      function centsFromText(value) {
+        const normalized = String(value || "").trim().replace(/[$,\s]/g, "");
+        const parens = /^\((\d+(?:\.\d{1,2})?)\)$/.exec(normalized);
+        const candidate = parens ? `-${parens[1]}` : normalized;
+        if (!/^-?\d+(?:\.\d{1,2})?$/.test(candidate)) return null;
+        const [whole, fraction = ""] = candidate.replace("-", "").split(".");
+        const amount = Number(whole) * 100 + Number((fraction + "00").slice(0, 2));
+        return candidate.startsWith("-") ? -amount : amount;
+      }
+
+      function isPdfAmount(value) {
+        const text = String(value || "").trim();
+        return /^-?\$?[\d,]+(?:\.\d{1,2})?$/.test(text) ||
+          /^\(\$?[\d,]+(?:\.\d{1,2})?\)$/.test(text);
+      }
+
+      function formatMoney(cents) {
+        const value = Number(cents || 0) / 100;
+        return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+      }
+
+      function dateLabel(iso) {
+        if (!iso) return "";
+        const [year, month, day] = iso.split("-");
+        return `${month}/${day}/${year}`;
+      }
+
+      function flattenPdfRows(items) {
+        const positioned = items
+          .filter(item => item.str && item.str.trim() && Array.isArray(item.transform))
+          .map(item => ({ text: item.str.trim(), x: item.transform[4], y: item.transform[5] }))
+          .sort((a, b) => b.y - a.y || a.x - b.x);
+        const rows = [];
+        positioned.forEach(item => {
+          let row = rows.find(candidate => Math.abs(candidate.y - item.y) <= 2.5);
+          if (!row) {
+            row = { y: item.y, items: [] };
+            rows.push(row);
+          }
+          row.items.push(item);
+        });
+        rows.forEach(row => row.items.sort((a, b) => a.x - b.x));
+        return rows.sort((a, b) => b.y - a.y);
+      }
+
+      async function parsePayrollPdf(file) {
+        if (!window.pdfjsLib) throw new Error("The PDF reader could not load. Check your internet connection and reload the page.");
+        if (file.size > 25 * 1024 * 1024) throw new Error("The PDF is larger than the 25 MB limit.");
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+        if (!pdf.numPages || pdf.numPages > 100) {
+          await pdf.destroy();
+          throw new Error("The report must contain between 1 and 100 pages.");
+        }
+        const allItems = [];
+        const pageRows = [];
+        try {
+          for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+            const page = await pdf.getPage(pageNumber);
+            const content = await page.getTextContent();
+            allItems.push(...content.items.filter(item => typeof item.str === "string" && item.str.trim()));
+            pageRows.push(flattenPdfRows(content.items));
+          }
+        } finally {
+          await pdf.destroy();
+        }
+
+        const allText = allItems.map(item => item.str).join(" ");
+        if (!/Payroll Allocation Report/i.test(allText)) {
+          throw new Error("This PDF does not contain a Pinnacle Payroll Allocation Report title.");
+        }
+        const companyName = allItems.map(item => item.str.trim())
+          .find(text => /\b(?:LLC|INC\.?|CORP(?:ORATION)?|LTD\.?|LP)\b/i.test(text)) || "";
+        const dateMatches = [...allText.matchAll(/Pay Date\s+(\d{1,2}\/\d{1,2}\/\d{4})(?:\s*[-–]\s*(\d{1,2}\/\d{1,2}\/\d{4}))?/gi)];
+        const payDates = new Set();
+        let allRangesSingle = dateMatches.length > 0;
+        dateMatches.forEach(match => {
+          payDates.add(match[1]);
+          if (match[2]) {
+            payDates.add(match[2]);
+            if (match[1] !== match[2]) allRangesSingle = false;
+          }
+        });
+        const parsedPayDates = [...payDates].map(parsePdfDate);
+        if (parsedPayDates.some(value => !value)) allRangesSingle = false;
+        const grandTotalRows = [];
+        pageRows.forEach((rows, pageIndex) => {
+          rows.forEach((row, rowIndex) => {
+            if (row.items.some(item => /^GRAND TOTALS$/i.test(item.text))) {
+              grandTotalRows.push({ pageIndex, rowIndex, rows });
+            }
+          });
+        });
+        if (grandTotalRows.length !== 1) {
+          throw new Error(`Expected one Grand Totals section; found ${grandTotalRows.length}.`);
+        }
+
+        const section = grandTotalRows[0];
+        const payLines = [];
+        const contributionLines = [];
+        let payTotal = null;
+        let contributionTotal = null;
+        let sawPayTotal = false;
+        let sawContributionTotal = false;
+        const rows = section.rows.slice(section.rowIndex);
+        for (const row of rows) {
+          const items = row.items;
+          const payLabel = items.find(item => item.x >= 135 && item.x < 285 &&
+            !/^\$?[\d,]+(?:\.\d{1,2})?$/.test(item.text));
+          const payAmount = items.find(item => item.x >= 340 && item.x < 390 && isPdfAmount(item.text));
+          const contributionLabel = items.find(item => item.x >= 570 && item.x < 710 &&
+            !isPdfAmount(item.text));
+          const contributionAmount = items.find(item => item.x >= 710 && item.x < 770 && isPdfAmount(item.text));
+          if (payLabel && /^Pay Total:?$/i.test(payLabel.text)) {
+            payTotal = payAmount ? centsFromText(payAmount.text) : null;
+            sawPayTotal = true;
+          } else if (payLabel && !/^GRAND TOTALS$/i.test(payLabel.text) && payAmount) {
+            payLines.push({ description: payLabel.text.replace(/:$/, "").trim(), cents: centsFromText(payAmount.text) });
+          }
+          if (contributionLabel && /^Contribution Total:?$/i.test(contributionLabel.text)) {
+            contributionTotal = contributionAmount ? centsFromText(contributionAmount.text) : null;
+            sawContributionTotal = true;
+          } else if (contributionLabel && contributionAmount) {
+            contributionLines.push({ description: contributionLabel.text.replace(/:$/, "").trim(), cents: centsFromText(contributionAmount.text) });
+          }
+          if (sawPayTotal && sawContributionTotal) break;
+        }
+        if (!sawPayTotal || !sawContributionTotal || payTotal === null || contributionTotal === null) {
+          throw new Error("Could not read both Pay Total and Contribution Total from the Grand Totals section.");
+        }
+        if (!payLines.length || !contributionLines.length ||
+            [...payLines, ...contributionLines].some(line => line.cents === null)) {
+          throw new Error("The Grand Totals section contains a missing or unreadable amount.");
+        }
+        return {
+          companyName,
+          payDates: parsedPayDates.filter(Boolean),
+          hasOneDateRange: allRangesSingle && parsedPayDates.length > 0 && new Set(parsedPayDates).size === 1,
+          payLines,
+          contributionLines,
+          payTotal,
+          contributionTotal
+        };
+      }
+
+      function getMappingIndex(client) {
+        return new Map(client.mappings.map(row => [normalizeLabel(row.description), row]));
+      }
+
+      function pushValidation(list, name, pass, expected, actual, explanation) {
+        list.push({ name, pass, expected: expected || "—", actual: actual || "—", explanation: explanation || "" });
+      }
+
+      function readExportedKeys() {
+        const value = JSON.parse(localStorage.getItem(EXPORTED_KEY) || "[]");
+        if (!Array.isArray(value) || value.some(key => typeof key !== "string")) {
+          throw new Error("The saved duplicate-check data is invalid.");
+        }
+        return value;
+      }
+
+      function buildJournalEntries(report, client, inputs) {
+        const mappingIndex = getMappingIndex(client);
+        const payrollLines = [];
+        const unknown = [];
+        for (const line of report.payLines) {
+          if (line.cents === 0) continue;
+          if (line.cents < 0) {
+            unknown.push(`${line.description} (negative amount; manual review required)`);
+            continue;
+          }
+          const mapping = mappingIndex.get(normalizeLabel(line.description));
+          if (!mapping || !mapping.debit.trim()) {
+            unknown.push(line.description);
+          } else {
+            payrollLines.push({
+              account: mapping.debit.trim(),
+              description: `Payroll - ${line.description}`,
+              debit: line.cents,
+              credit: 0
+            });
+          }
+        }
+        const totalMapping = mappingIndex.get(normalizeLabel("Pay Total"));
+        if (!totalMapping || !totalMapping.credit.trim()) unknown.push("Pay Total (credit account)");
+        else payrollLines.push({
+          account: totalMapping.credit.trim(),
+          description: "Payroll - Gross Wages Pay Total",
+          debit: 0,
+          credit: report.payTotal
+        });
+
+        for (const line of report.contributionLines) {
+          if (line.cents === 0) continue;
+          if (line.cents < 0) {
+            unknown.push(`${line.description} (negative amount; manual review required)`);
+            continue;
+          }
+          const mapping = mappingIndex.get(normalizeLabel(line.description));
+          if (!mapping || !mapping.debit.trim() || !mapping.credit.trim()) {
+            unknown.push(line.description);
+          } else {
+            payrollLines.push({
+              account: mapping.debit.trim(),
+              description: `Payroll - ${line.description}`,
+              debit: line.cents,
+              credit: 0
+            });
+            payrollLines.push({
+              account: mapping.credit.trim(),
+              description: `Payroll - ${line.description}`,
+              debit: 0,
+              credit: line.cents
+            });
+          }
+        }
+
+        const date = report.payDates[0] || "";
+        const payrollDate = inputs.periodEndDate;
+        const paymentDate = inputs.bankDate;
+        const payrollRef = `${client.prefix}-${date.replace(/-/g, "")}-A`;
+        const paymentRef = `${client.prefix}-${date.replace(/-/g, "")}-P`;
+        const debitTotal = payrollLines.reduce((sum, line) => sum + line.debit, 0);
+        const creditTotal = payrollLines.reduce((sum, line) => sum + line.credit, 0);
+
+        const liabilities = new Map();
+        payrollLines.filter(line => line.credit > 0).forEach(line => {
+          const existing = liabilities.get(line.account) || { amount: 0, descriptions: [] };
+          existing.amount += line.credit;
+          if (!existing.descriptions.includes(line.description.replace(/^Payroll - /, ""))) {
+            existing.descriptions.push(line.description.replace(/^Payroll - /, ""));
+          }
+          liabilities.set(line.account, existing);
+        });
+        const paymentLines = [...liabilities.entries()].map(([account, value]) => ({
+          account,
+          description: `Payroll - ${value.descriptions.join(" and ")}`,
+          debit: value.amount,
+          credit: 0
+        }));
+        paymentLines.push({
+          account: client.bankAccount.trim(),
+          description: "Pinnacle Payroll Bank Debit",
+          debit: 0,
+          credit: inputs.bankAmount
+        });
+        const paymentDebitTotal = paymentLines.reduce((sum, line) => sum + line.debit, 0);
+        const paymentCreditTotal = paymentLines.reduce((sum, line) => sum + line.credit, 0);
+        return {
+          payroll: { ref: payrollRef, date: payrollDate, lines: payrollLines, debitTotal, creditTotal },
+          payment: { ref: paymentRef, date: paymentDate, lines: paymentLines, debitTotal: paymentDebitTotal, creditTotal: paymentCreditTotal },
+          unknown
+        };
+      }
+
+      function validateReport(report, client, inputs, journals, parseError) {
+        const results = [];
+        const selectedCompany = normalizeLabel(client.companyName);
+        const reportCompany = normalizeLabel(report && report.companyName);
+        const companyPass = !!selectedCompany && !!reportCompany && reportCompany === selectedCompany;
+        pushValidation(results, "1. Correct company", companyPass,
+          client.companyName || "Configured company name",
+          report && report.companyName || "Not detected",
+          companyPass ? "" : "The company name in the PDF does not exactly match the selected client.");
+
+        const oneDate = !!(report && report.hasOneDateRange && report.payDates.length === 1);
+        pushValidation(results, "2. Single payroll period", oneDate,
+          "One pay date only",
+          report && report.payDates.length ? report.payDates.map(dateLabel).join(", ") : "Not detected",
+          oneDate ? "" : "The report must contain one identical pay date throughout, not a multi-date range.");
+
+        const payLinesTotal = report ? report.payLines.reduce((sum, line) => sum + line.cents, 0) : null;
+        const payrollTotalsPass = !!report && payLinesTotal === report.payTotal;
+        pushValidation(results, "3. Payroll lines equal Pay Total", payrollTotalsPass,
+          report ? formatMoney(report.payTotal) : "Grand Totals required",
+          report && payLinesTotal !== null ? formatMoney(payLinesTotal) : "Not available",
+          payrollTotalsPass ? "" : "The pay descriptions in Grand Totals do not add exactly to Pay Total.");
+
+        const contributionLinesTotal = report ? report.contributionLines.reduce((sum, line) => sum + line.cents, 0) : null;
+        const contributionTotalsPass = !!report && contributionLinesTotal === report.contributionTotal;
+        pushValidation(results, "4. Employer contribution lines equal total", contributionTotalsPass,
+          report ? formatMoney(report.contributionTotal) : "Grand Totals required",
+          report && contributionLinesTotal !== null ? formatMoney(contributionLinesTotal) : "Not available",
+          contributionTotalsPass ? "" : "The employer contribution descriptions in Grand Totals do not add exactly to Contribution Total.");
+
+        const mapIndex = getMappingIndex(client);
+        const unmapped = [];
+        const mappingCounts = new Map();
+        client.mappings.forEach(row => {
+          const key = normalizeLabel(row.description);
+          if (key) mappingCounts.set(key, (mappingCounts.get(key) || 0) + 1);
+        });
+        const duplicateMappings = [...mappingCounts.entries()]
+          .filter(([, count]) => count > 1)
+          .map(([description]) => description);
+        const negativeLines = [];
+        if (report) {
+          report.payLines.filter(line => line.cents !== 0).forEach(line => {
+            if (line.cents < 0) negativeLines.push(`${line.description} (negative amount)`);
+            const mapping = mapIndex.get(normalizeLabel(line.description));
+            if (!mapping || !mapping.debit.trim()) unmapped.push(line.description);
+          });
+          const totalMap = mapIndex.get(normalizeLabel("Pay Total"));
+          if (!totalMap || !totalMap.credit.trim()) unmapped.push("Pay Total (credit account)");
+          report.contributionLines.filter(line => line.cents !== 0).forEach(line => {
+            if (line.cents < 0) negativeLines.push(`${line.description} (negative amount)`);
+            const mapping = mapIndex.get(normalizeLabel(line.description));
+            if (!mapping || !mapping.debit.trim() || !mapping.credit.trim()) unmapped.push(line.description);
+          });
+        } else {
+          unmapped.push("Report not parsed");
+        }
+        const mappingPass = unmapped.length === 0 && duplicateMappings.length === 0 &&
+          negativeLines.length === 0 && !!client.bankAccount.trim();
+        if (!client.bankAccount.trim()) unmapped.push("Bank credit account");
+        const mappingIssues = [...new Set([
+          ...unmapped,
+          ...negativeLines,
+          ...duplicateMappings.map(value => `${value} (duplicate mapping)`)
+        ])];
+        pushValidation(results, "5. Account mapping", mappingPass,
+          "Every non-zero line mapped",
+          mappingPass ? "All mapped" : mappingIssues.join("; "),
+          mappingPass ? "" : "Map every non-zero line, remove duplicate mapping descriptions, and stop for manual review of negative amounts.");
+
+        const reportDebit = report ? report.payTotal + report.contributionTotal : null;
+        const bankPass = reportDebit !== null && inputs.bankAmount !== null && reportDebit === inputs.bankAmount;
+        pushValidation(results, "6. Bank reconciliation", bankPass,
+          report ? formatMoney(reportDebit) : "Report total required",
+          inputs.bankAmount !== null ? formatMoney(inputs.bankAmount) : "Enter bank debit amount",
+          bankPass ? "" : "Pay Total plus Contribution Total must equal the bank debit exactly to the cent.");
+
+        const balanced = !!journals &&
+          journals.payroll.debitTotal === journals.payroll.creditTotal &&
+          journals.payment.debitTotal === journals.payment.creditTotal &&
+          journals.payroll.debitTotal === reportDebit &&
+          journals.payment.creditTotal === inputs.bankAmount;
+        pushValidation(results, "7. Both journal entries balance", balanced,
+          report ? formatMoney(reportDebit) : "Balanced entries required",
+          journals ? `Payroll ${formatMoney(journals.payroll.debitTotal)} / ${formatMoney(journals.payroll.creditTotal)}; Payment ${formatMoney(journals.payment.debitTotal)} / ${formatMoney(journals.payment.creditTotal)}` : "Entries not generated",
+          balanced ? "" : "Each JE must balance, and its total must equal the full Pinnacle bank debit.");
+
+        let duplicatePass = false;
+        let duplicateText = "Could not verify duplicate status";
+        let duplicateError = "";
+        const payDate = report && report.payDates.length === 1 ? report.payDates[0] : "";
+        const dateInputsPresent = !!(payDate && inputs.periodEndDate && inputs.bankDate && inputs.closingDate);
+        const datesAfterClose = dateInputsPresent &&
+          inputs.periodEndDate > inputs.closingDate && inputs.bankDate > inputs.closingDate;
+        try {
+          const key = `${client.id}|${payDate}`;
+          const alreadyExported = payDate ? readExportedKeys().includes(key) : false;
+          const userConfirmed = dom.qboDuplicateCheck.checked;
+          duplicatePass = dateInputsPresent && datesAfterClose && !alreadyExported && userConfirmed;
+          duplicateText = [
+            alreadyExported ? "Already exported in this browser" : "No local duplicate",
+            userConfirmed ? "QBO duplicate check confirmed" : "Confirm QBO has no existing JE",
+            datesAfterClose ? "Both dates after close" : "Enter dates after the QBO closing date"
+          ].join("; ");
+        } catch (error) {
+          duplicateError = error.message;
+        }
+        pushValidation(results, "8. Duplicate and closing date check", duplicatePass,
+          "No duplicate; both JE dates after closing date",
+          duplicateText,
+          duplicatePass ? "" : duplicateError || "Check QBO for an existing pair, confirm the checkbox, and ensure the period-end and bank dates are both after the closing date.");
+
+        if (parseError) {
+          results.forEach(result => {
+            result.pass = false;
+            result.explanation = `PDF processing failed: ${parseError}`;
+          });
+        }
+        if (journals && journals.unknown.length) {
+          const mappingResult = results.find(result => result.name.startsWith("5."));
+          if (mappingResult) {
+            mappingResult.pass = false;
+            mappingResult.actual = [...new Set(journals.unknown)].join("; ");
+            mappingResult.explanation = "One or more non-zero report descriptions have no complete client mapping.";
+          }
+        }
+        return results;
+      }
+
+      function renderValidations(results) {
+        const table = document.createElement("table");
+        table.className = "validation-table";
+        const head = document.createElement("thead");
+        const header = document.createElement("tr");
+        ["Check Name", "Status", "Expected", "Actual", "Explanation"].forEach(label => {
+          const cell = document.createElement("th");
+          cell.textContent = label;
+          header.append(cell);
+        });
+        head.append(header);
+        const body = document.createElement("tbody");
+        results.forEach(result => {
+          const row = document.createElement("tr");
+          row.className = result.pass ? "pass" : "fail";
+          const name = document.createElement("td");
+          name.textContent = result.name;
+          const statusCell = document.createElement("td");
+          const status = document.createElement("span");
+          status.className = `badge ${result.pass ? "pass" : "fail"}`;
+          status.textContent = result.pass ? "PASS" : "FAIL";
+          statusCell.append(status);
+          const expected = document.createElement("td");
+          expected.textContent = result.expected;
+          const actual = document.createElement("td");
+          actual.textContent = result.actual;
+          const explanation = document.createElement("td");
+          explanation.textContent = result.explanation || "Checks passed.";
+          row.append(name, statusCell, expected, actual, explanation);
+          body.append(row);
+        });
+        table.append(head, body);
+        dom.validationList.replaceChildren(table);
+        dom.validationSection.hidden = false;
+      }
+
+      function addSummaryItem(container, label, value) {
+        const item = document.createElement("div");
+        item.className = "summary-item";
+        const title = document.createElement("span");
+        title.className = "summary-label";
+        title.textContent = label;
+        const amount = document.createElement("span");
+        amount.className = "summary-value";
+        amount.textContent = value;
+        item.append(title, amount);
+        container.append(item);
+      }
+
+      function renderSummary(report, inputs) {
+        dom.summaryGrid.replaceChildren();
+        const gross = report.payLines.reduce((sum, line) => sum + line.cents, 0);
+        addSummaryItem(dom.summaryGrid, "Gross pay", formatMoney(gross));
+        addSummaryItem(dom.summaryGrid, "Employer contributions", formatMoney(report.contributionTotal));
+        addSummaryItem(dom.summaryGrid, "Total payroll", formatMoney(report.payTotal + report.contributionTotal));
+        addSummaryItem(dom.summaryGrid, "Bank debit amount", inputs.bankAmount === null ? "—" : formatMoney(inputs.bankAmount));
+        addSummaryItem(dom.summaryGrid, "Difference", inputs.bankAmount === null ? "—" : formatMoney(report.payTotal + report.contributionTotal - inputs.bankAmount));
+        addSummaryItem(dom.summaryGrid, "Pay Total", formatMoney(report.payTotal));
+        dom.summarySection.hidden = false;
+      }
+
+      function accountParts(account) {
+        const match = /^(\d{3,6})\s+(.+)$/.exec(account);
+        return match ? { number: match[1], name: match[2] } : { number: "", name: account };
+      }
+
+      function renderJournal(container, entry) {
+        const table = document.createElement("table");
+        const head = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        ["Account Number", "Account Name", "Description", "Debit", "Credit"].forEach((label, index) => {
+          const cell = document.createElement("th");
+          cell.textContent = label;
+          if (index >= 3) cell.className = "money";
+          headRow.append(cell);
+        });
+        head.append(headRow);
+        const body = document.createElement("tbody");
+        entry.lines.forEach(line => {
+          if (!line.debit && !line.credit) return;
+          const parts = accountParts(line.account);
+          const row = document.createElement("tr");
+          [parts.number, parts.name, line.description].forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.append(cell);
+          });
+          const debit = document.createElement("td");
+          debit.className = "money";
+          debit.textContent = line.debit ? formatMoney(line.debit) : "—";
+          const credit = document.createElement("td");
+          credit.className = "money";
+          credit.textContent = line.credit ? formatMoney(line.credit) : "—";
+          row.append(debit, credit);
+          body.append(row);
+        });
+        const foot = document.createElement("tfoot");
+        const totalRow = document.createElement("tr");
+        const label = document.createElement("td");
+        label.colSpan = 3;
+        label.textContent = "Total";
+        const debitTotal = document.createElement("td");
+        debitTotal.className = "money";
+        debitTotal.textContent = formatMoney(entry.debitTotal);
+        const creditTotal = document.createElement("td");
+        creditTotal.className = "money";
+        creditTotal.textContent = formatMoney(entry.creditTotal);
+        totalRow.append(label, debitTotal, creditTotal);
+        foot.append(totalRow);
+        table.append(head, body, foot);
+        container.replaceChildren(table);
+      }
+
+      function displayDateForIso(iso) {
+        return dateLabel(iso);
+      }
+
+      function hideSuccessfulSections() {
+        dom.payrollJeSection.hidden = true;
+        dom.paymentJeSection.hidden = true;
+        dom.approvalSection.hidden = true;
+        dom.exportSection.hidden = true;
+      }
+
+      function renderSuccessfulRun(report, journals, client, inputs) {
+        dom.payrollJeMeta.textContent = `${journals.payroll.ref} · ${displayDateForIso(journals.payroll.date)}`;
+        dom.paymentJeMeta.textContent = `${journals.payment.ref} · ${displayDateForIso(journals.payment.date)}`;
+        renderJournal(dom.payrollJeTable, journals.payroll);
+        renderJournal(dom.paymentJeTable, journals.payment);
+        dom.payrollJeSection.hidden = false;
+        dom.paymentJeSection.hidden = false;
+        dom.approvalSection.hidden = false;
+        dom.exportSection.hidden = false;
+        dom.approvalStatus.value = "Pending";
+        dom.approvalDate.value = "";
+        dom.preparedBy.value = "";
+        dom.approvedBy.value = "";
+        dom.approvalMessage.textContent = "Approval is pending. Enter both names, set approval status to Approved, and provide the approval date.";
+        dom.approvalMessage.className = "status-message pending";
+        currentProcessing = { report, journals, client, inputs };
+        validationPassed = true;
+        refreshApproval();
+      }
+
+      function hideResults() {
+        validationPassed = false;
+        currentProcessing = null;
+        dom.validationSection.hidden = true;
+        dom.summarySection.hidden = true;
+        hideSuccessfulSections();
+      }
+
+      function invalidateProcessing() {
+        if (validationPassed || currentProcessing) {
+          hideResults();
+          setMessage("Inputs or mappings changed. Process the payroll again before reviewing or exporting.", "pending");
+        }
+      }
+
+      function failPdfProcessing(error) {
+        const results = [
+          "1. Correct company", "2. Single payroll period",
+          "3. Payroll lines equal Pay Total", "4. Employer contribution lines equal total",
+          "5. Account mapping", "6. Bank reconciliation",
+          "7. Both journal entries balance", "8. Duplicate and closing date check"
+        ].map(name => ({
+          name, pass: false, expected: "Readable Pinnacle PDF",
+          actual: "Not available", explanation: `PDF processing failed: ${error.message}`
+        }));
+        renderValidations(results);
+        dom.summarySection.hidden = true;
+        hideSuccessfulSections();
+        currentProcessing = null;
+        validationPassed = false;
+        setMessage(`Payroll processing stopped: ${error.message}`, "error");
+      }
+
+      async function processPayroll() {
+        hideResults();
+        setMessage("", "");
+        const file = selectedFile;
+        if (!file) {
+          setMessage("Select a Pinnacle Payroll Allocation Report PDF first.", "error");
+          return;
+        }
+        updateClientSettingsFromInputs();
+        const inputs = {
+          periodEndDate: parseDate(dom.periodEndDate.value),
+          bankDate: parseDate(dom.bankDate.value),
+          bankAmount: centsFromText(dom.bankAmount.value),
+          closingDate: parseDate(dom.closingDate.value)
+        };
+        if (!inputs.periodEndDate || !inputs.bankDate || inputs.bankAmount === null ||
+            inputs.bankAmount <= 0 || !inputs.closingDate) {
+          setMessage("Enter a valid period-end date, bank debit date, positive bank debit amount, and QBO closing date.", "error");
+          return;
+        }
+        const client = currentClient();
+        if (!client.companyName.trim() || !/^[A-Z0-9]{2,12}$/.test(client.prefix) ||
+            !client.bankAccount.trim()) {
+          setMessage("Complete and save this client's report company name, journal prefix, and bank account mapping first.", "error");
+          return;
+        }
+        dom.processButton.disabled = true;
+        dom.processButton.textContent = "Reading PDF…";
+        try {
+          const report = await parsePayrollPdf(file);
+          const journals = buildJournalEntries(report, client, inputs);
+          const validations = validateReport(report, client, inputs, journals, null);
+          renderValidations(validations);
+          renderSummary(report, inputs);
+          const allPass = validations.every(result => result.pass);
+          if (!allPass) {
+            currentProcessing = null;
+            validationPassed = false;
+            hideSuccessfulSections();
+            const failedCount = validations.filter(result => !result.pass).length;
+            setMessage(`${failedCount} of 8 validation checks failed. Review the red rows below. JE previews and exports remain blocked until every check passes.`, "error");
+            dom.validationSection.scrollIntoView({ behavior: "smooth", block: "start" });
+            return;
+          }
+          renderSuccessfulRun(report, journals, client, inputs);
+          setMessage("All eight validations passed. Review both entries and complete approval before exporting.", "success");
+        } catch (error) {
+          console.error(error);
+          failPdfProcessing(error);
+        } finally {
+          dom.processButton.disabled = false;
+          dom.processButton.textContent = "Process Payroll";
+        }
+      }
+
+      function refreshApproval() {
+        const approved = dom.approvalStatus.value === "Approved";
+        const prepared = dom.preparedBy.value.trim();
+        const approver = dom.approvedBy.value.trim();
+        const approvalDate = parseDate(dom.approvalDate.value);
+        const complete = validationPassed && approved && !!prepared && !!approver &&
+          normalizeLabel(prepared) !== normalizeLabel(approver) && !!approvalDate;
+        [dom.exportPayroll, dom.exportPayment, dom.exportCombined, dom.exportReport]
+          .forEach(button => { button.disabled = !complete; });
+        if (complete) {
+          dom.approvalMessage.textContent = "Approval complete. Final CSV exports are enabled.";
+          dom.approvalMessage.className = "status-message success";
+        } else {
+          const reasons = [];
+          if (!prepared) reasons.push("enter Prepared By");
+          if (!approver) reasons.push("enter Approved By");
+          if (prepared && approver && normalizeLabel(prepared) === normalizeLabel(approver)) reasons.push("use a different approver");
+          if (approved && !approvalDate) reasons.push("enter Approval Date");
+          if (!approved) reasons.push("set Approval Status to Approved");
+          dom.approvalMessage.textContent = `Export is locked: ${reasons.join(", ")}.`;
+          dom.approvalMessage.className = "status-message pending";
+        }
+        return complete;
+      }
+
+      function csvCell(value) {
+        const text = String(value ?? "");
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+
+      function csvRows(entries) {
+        const rows = [["Journal Number", "Journal Date", "Account Name", "Description", "Debits", "Credits"]];
+        entries.forEach(entry => {
+          entry.lines.filter(line => line.debit !== 0 || line.credit !== 0).forEach(line => {
+            rows.push([
+              entry.ref, entry.date, line.account, line.description,
+              line.debit ? (line.debit / 100).toFixed(2) : "",
+              line.credit ? (line.credit / 100).toFixed(2) : ""
+            ]);
+          });
+        });
+        return rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+      }
+
+      function rememberExport() {
+        const processing = currentProcessing;
+        if (processing.exportRecorded) return;
+        const key = `${processing.client.id}|${processing.report.payDates[0]}`;
+        try {
+          const saved = readExportedKeys();
+          if (saved.includes(key)) {
+            throw new Error("This client and pay date have already been exported in this browser. Check QBO before taking any further action.");
+          }
+          saved.push(key);
+          localStorage.setItem(EXPORTED_KEY, JSON.stringify(saved));
+          processing.exportRecorded = true;
+        } catch (error) {
+          console.error(error);
+          throw new Error(error.message || "Could not save duplicate-check data.");
+        }
+      }
+
+      function downloadText(content, filename, mimeType) {
+        const blob = new Blob(["\uFEFF", content], { type: `${mimeType};charset=utf-8` });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportJournal(which) {
+        if (!refreshApproval() || !currentProcessing) {
+          setMessage("Complete approval before exporting.", "error");
+          return;
+        }
+        try {
+          rememberExport();
+          const entry = currentProcessing.journals[which];
+          downloadText(csvRows([entry]), `${entry.ref}.csv`, "text/csv");
+          setMessage("CSV downloaded. It has not been posted to QBO.", "success");
+        } catch (error) {
+          setMessage(error.message, "error");
+        }
+      }
+
+      function exportCombined() {
+        if (!refreshApproval() || !currentProcessing) {
+          setMessage("Complete approval before exporting.", "error");
+          return;
+        }
+        try {
+          rememberExport();
+          const { journals } = currentProcessing;
+          downloadText(csvRows([journals.payroll, journals.payment]),
+            `${journals.payroll.ref.replace(/-A$/, "")}-combined.csv`, "text/csv");
+          setMessage("Combined CSV downloaded with both journal entries. Nothing has been posted to QBO.", "success");
+        } catch (error) {
+          setMessage(error.message, "error");
+        }
+      }
+
+      function exportProcessingReport() {
+        if (!refreshApproval() || !currentProcessing) {
+          setMessage("Complete approval before exporting.", "error");
+          return;
+        }
+        try {
+          rememberExport();
+          const { report, journals, client, inputs } = currentProcessing;
+          const validations = [...dom.validationList.querySelectorAll(".validation-table tbody tr")].map(row => {
+            const parts = [...row.children].map(element => element.textContent.trim());
+            return [parts[0], parts[1], parts[2], parts[3], parts[4]];
+          });
+          const rows = [
+            ["Processing Report", ""],
+            ["Client Name", client.name],
+            ["Company Name from PDF", report.companyName],
+            ["Pay Date", dateLabel(report.payDates[0])],
+            ["Payroll Period End Date", dateLabel(inputs.periodEndDate)],
+            ["Bank Date", dateLabel(inputs.bankDate)],
+            ["Bank Debit Amount", (inputs.bankAmount / 100).toFixed(2)],
+            ["Gross Pay", (report.payLines.reduce((sum, line) => sum + line.cents, 0) / 100).toFixed(2)],
+            ["Employer Contributions", (report.contributionTotal / 100).toFixed(2)],
+            ["Total Payroll", ((report.payTotal + report.contributionTotal) / 100).toFixed(2)],
+            ["Difference", ((report.payTotal + report.contributionTotal - inputs.bankAmount) / 100).toFixed(2)],
+            ["Payroll JE Total", (journals.payroll.debitTotal / 100).toFixed(2)],
+            ["Payment JE Total", (journals.payment.debitTotal / 100).toFixed(2)],
+            ["Payroll JE Reference", journals.payroll.ref],
+            ["Payment JE Reference", journals.payment.ref],
+            ["Prepared By", dom.preparedBy.value.trim()],
+            ["Approved By", dom.approvedBy.value.trim()],
+            ["Approval Status", dom.approvalStatus.value],
+            ["Approval Date", dateLabel(parseDate(dom.approvalDate.value))],
+            [],
+            ["Validation", "Status", "Expected", "Actual", "Explanation"],
+            ...validations
+          ];
+          downloadText(rows.map(row => row.map(csvCell).join(",")).join("\r\n"),
+            `${journals.payroll.ref.replace(/-A$/, "")}-processing-report.csv`, "text/csv");
+          setMessage("Processing report downloaded. It contains no employee-level payroll details.", "success");
+        } catch (error) {
+          setMessage(error.message, "error");
+        }
+      }
+
+      dom.clientSelect.addEventListener("change", () => {
+        hideResults();
+        setMessage("", "");
+        renderMappingEditor();
+      });
+      dom.reportFile.addEventListener("change", () => {
+        const file = dom.reportFile.files && dom.reportFile.files[0];
+        if (!file) return;
+        selectedFile = file;
+        dom.fileInfo.textContent = `Selected file: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+        dom.replaceButton.hidden = false;
+        hideResults();
+        setMessage("", "");
+      });
+      dom.replaceButton.addEventListener("click", () => {
+        dom.reportFile.click();
+      });
+      dom.processButton.addEventListener("click", processPayroll);
+      [
+        dom.periodEndDate, dom.bankDate, dom.bankAmount, dom.closingDate,
+        dom.qboDuplicateCheck, dom.clientCompany, dom.clientPrefix, dom.bankAccount
+      ].forEach(input => {
+        input.addEventListener("input", invalidateProcessing);
+        input.addEventListener("change", invalidateProcessing);
+      });
+      ["preparedBy", "approvedBy", "approvalDate", "approvalStatus"].forEach(id => {
+        dom[id].addEventListener("input", refreshApproval);
+        dom[id].addEventListener("change", refreshApproval);
+      });
+      dom.exportPayroll.addEventListener("click", () => exportJournal("payroll"));
+      dom.exportPayment.addEventListener("click", () => exportJournal("payment"));
+      dom.exportCombined.addEventListener("click", exportCombined);
+      dom.exportReport.addEventListener("click", exportProcessingReport);
+      dom.addMapping.addEventListener("click", () => addMappingRow(""));
+      dom.saveClientMapping.addEventListener("click", () => {
+        updateClientSettingsFromInputs();
+        if (!currentClient().companyName || !/^[A-Z0-9]{2,12}$/.test(currentClient().prefix) || !currentClient().bankAccount) {
+          showMappingError("Report company name, a unique 2–12 character journal prefix, and bank account are required.");
+          return;
+        }
+        const duplicatePrefix = clients.some(client => client.id !== currentClient().id &&
+          client.prefix.toUpperCase() === currentClient().prefix.toUpperCase());
+        if (duplicatePrefix) {
+          showMappingError("Journal reference prefixes must be unique.");
+          return;
+        }
+        if (!saveClients()) return;
+        showMappingError("");
+        setMessage("Client mapping saved in this browser.", "success");
+      });
+      dom.addClient.addEventListener("click", addNewClient);
+
+      populateClientSelect(luxuryClient.id);
+      dom.fileInfo.textContent = "No report selected.";
+      [dom.exportPayroll, dom.exportPayment, dom.exportCombined, dom.exportReport]
+        .forEach(button => { button.disabled = true; });
+      if (storageLoadError) setMessage(storageLoadError, "error");
+    })();
+  </script>
+</body>
+</html>
