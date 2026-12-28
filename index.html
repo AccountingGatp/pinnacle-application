@@ -134,9 +134,9 @@
     .je-heading { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin: 14px 0 8px; }
     .je-heading h3 { margin: 0; }
     .je-meta { color: var(--muted); font-size: 12px; }
-    .approval-check { display: flex; gap: 8px; align-items: flex-start; margin: 13px 0 0; }
-    .approval-check input { flex: 0 0 auto; width: 16px; min-height: 16px; margin: 2px 0 0; }
-    .approval-check label { margin: 0; font-weight: 500; line-height: 1.4; }
+    .duplicate-check { display: flex; gap: 8px; align-items: flex-start; margin: 13px 0 0; }
+    .duplicate-check input { flex: 0 0 auto; width: 16px; min-height: 16px; margin: 2px 0 0; }
+    .duplicate-check label { margin: 0; font-weight: 500; line-height: 1.4; }
     details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
     summary { cursor: pointer; font-weight: 700; }
     .mapping-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 11px 0; }
@@ -207,7 +207,7 @@
             <p class="hint">Both journal dates must be after this date.</p>
           </div>
         </div>
-        <div class="approval-check">
+        <div class="duplicate-check">
           <input id="qboDuplicateCheck" type="checkbox">
           <label for="qboDuplicateCheck">I checked QBO and confirmed no journal entry already exists for this client and pay date.</label>
         </div>
@@ -245,41 +245,12 @@
         <div id="paymentJeTable" class="table-wrap"></div>
       </section>
 
-      <section id="approvalSection" class="card" hidden aria-labelledby="approvalTitle">
-        <h2 id="approvalTitle">Approval</h2>
-        <p class="section-note">A different person must approve the entries before any final CSV can be downloaded.</p>
-        <div class="grid">
-          <div class="field">
-            <label for="preparedBy">Prepared by</label>
-            <input id="preparedBy" type="text" autocomplete="name">
-          </div>
-          <div class="field">
-            <label for="approvedBy">Approved by</label>
-            <input id="approvedBy" type="text" autocomplete="name">
-          </div>
-          <div class="field">
-            <label for="approvalDate">Approval date</label>
-            <input id="approvalDate" type="date">
-          </div>
-        </div>
-        <div class="field" style="max-width:320px;margin-top:12px">
-          <label for="approvalStatus">Approval status</label>
-          <select id="approvalStatus">
-            <option value="Pending">Pending</option>
-            <option value="Approved">Approved</option>
-          </select>
-        </div>
-        <div id="approvalMessage" class="status-message pending"></div>
-      </section>
-
       <section id="exportSection" class="card" hidden aria-labelledby="exportTitle">
         <h2 id="exportTitle">Export Options</h2>
-        <p class="section-note">CSV files are prepared for manual import into QBO. The app does not connect to or post to QBO.</p>
+        <p class="section-note">CSV files are prepared for manual import into QBO and can be opened in Excel. The app does not connect to or post to QBO.</p>
         <div class="toolbar">
           <button id="exportPayroll" class="btn" type="button">Export Payroll JE (CSV)</button>
           <button id="exportPayment" class="btn" type="button">Export Payment JE (CSV)</button>
-          <button id="exportCombined" class="btn" type="button">Export Combined Journal Entries (CSV)</button>
-          <button id="exportReport" class="btn secondary" type="button">Export Processing Report</button>
         </div>
       </section>
 
@@ -374,9 +345,7 @@
         "replaceButton", "message", "validationSection", "validationList",
         "summarySection", "summaryGrid", "payrollJeSection", "payrollJeMeta",
         "payrollJeTable", "paymentJeSection", "paymentJeMeta", "paymentJeTable",
-        "approvalSection", "preparedBy", "approvedBy", "approvalDate",
-        "approvalStatus", "approvalMessage", "exportSection", "exportPayroll",
-        "exportPayment", "exportCombined", "exportReport", "clientCompany",
+        "exportSection", "exportPayroll", "exportPayment", "clientCompany",
         "clientPrefix", "bankAccount", "mappingRows", "mappingError",
         "addMapping", "saveClientMapping", "addClient"
       ].map(id => [id, document.getElementById(id)]));
@@ -1082,7 +1051,6 @@
       function hideSuccessfulSections() {
         dom.payrollJeSection.hidden = true;
         dom.paymentJeSection.hidden = true;
-        dom.approvalSection.hidden = true;
         dom.exportSection.hidden = true;
       }
 
@@ -1093,17 +1061,9 @@
         renderJournal(dom.paymentJeTable, journals.payment);
         dom.payrollJeSection.hidden = false;
         dom.paymentJeSection.hidden = false;
-        dom.approvalSection.hidden = false;
         dom.exportSection.hidden = false;
-        dom.approvalStatus.value = "Pending";
-        dom.approvalDate.value = "";
-        dom.preparedBy.value = "";
-        dom.approvedBy.value = "";
-        dom.approvalMessage.textContent = "Approval is pending. Enter both names, set approval status to Approved, and provide the approval date.";
-        dom.approvalMessage.className = "status-message pending";
         currentProcessing = { report, journals, client, inputs };
         validationPassed = true;
-        refreshApproval();
       }
 
       function hideResults() {
@@ -1184,7 +1144,7 @@
             return;
           }
           renderSuccessfulRun(report, journals, client, inputs);
-          setMessage("All eight validations passed. Review both entries and complete approval before exporting.", "success");
+          setMessage("All eight validations passed. Review the entries and download the CSV files.", "success");
         } catch (error) {
           console.error(error);
           failPdfProcessing(error);
@@ -1192,31 +1152,6 @@
           dom.processButton.disabled = false;
           dom.processButton.textContent = "Process Payroll";
         }
-      }
-
-      function refreshApproval() {
-        const approved = dom.approvalStatus.value === "Approved";
-        const prepared = dom.preparedBy.value.trim();
-        const approver = dom.approvedBy.value.trim();
-        const approvalDate = parseDate(dom.approvalDate.value);
-        const complete = validationPassed && approved && !!prepared && !!approver &&
-          normalizeLabel(prepared) !== normalizeLabel(approver) && !!approvalDate;
-        [dom.exportPayroll, dom.exportPayment, dom.exportCombined, dom.exportReport]
-          .forEach(button => { button.disabled = !complete; });
-        if (complete) {
-          dom.approvalMessage.textContent = "Approval complete. Final CSV exports are enabled.";
-          dom.approvalMessage.className = "status-message success";
-        } else {
-          const reasons = [];
-          if (!prepared) reasons.push("enter Prepared By");
-          if (!approver) reasons.push("enter Approved By");
-          if (prepared && approver && normalizeLabel(prepared) === normalizeLabel(approver)) reasons.push("use a different approver");
-          if (approved && !approvalDate) reasons.push("enter Approval Date");
-          if (!approved) reasons.push("set Approval Status to Approved");
-          dom.approvalMessage.textContent = `Export is locked: ${reasons.join(", ")}.`;
-          dom.approvalMessage.className = "status-message pending";
-        }
-        return complete;
       }
 
       function csvCell(value) {
@@ -1269,8 +1204,8 @@
       }
 
       function exportJournal(which) {
-        if (!refreshApproval() || !currentProcessing) {
-          setMessage("Complete approval before exporting.", "error");
+        if (!validationPassed || !currentProcessing) {
+          setMessage("Pass all validations before exporting.", "error");
           return;
         }
         try {
@@ -1278,66 +1213,6 @@
           const entry = currentProcessing.journals[which];
           downloadText(csvRows([entry]), `${entry.ref}.csv`, "text/csv");
           setMessage("CSV downloaded. It has not been posted to QBO.", "success");
-        } catch (error) {
-          setMessage(error.message, "error");
-        }
-      }
-
-      function exportCombined() {
-        if (!refreshApproval() || !currentProcessing) {
-          setMessage("Complete approval before exporting.", "error");
-          return;
-        }
-        try {
-          rememberExport();
-          const { journals } = currentProcessing;
-          downloadText(csvRows([journals.payroll, journals.payment]),
-            `${journals.payroll.ref.replace(/-A$/, "")}-combined.csv`, "text/csv");
-          setMessage("Combined CSV downloaded with both journal entries. Nothing has been posted to QBO.", "success");
-        } catch (error) {
-          setMessage(error.message, "error");
-        }
-      }
-
-      function exportProcessingReport() {
-        if (!refreshApproval() || !currentProcessing) {
-          setMessage("Complete approval before exporting.", "error");
-          return;
-        }
-        try {
-          rememberExport();
-          const { report, journals, client, inputs } = currentProcessing;
-          const validations = [...dom.validationList.querySelectorAll(".validation-table tbody tr")].map(row => {
-            const parts = [...row.children].map(element => element.textContent.trim());
-            return [parts[0], parts[1], parts[2], parts[3], parts[4]];
-          });
-          const rows = [
-            ["Processing Report", ""],
-            ["Client Name", client.name],
-            ["Company Name from PDF", report.companyName],
-            ["Pay Date", dateLabel(report.payDates[0])],
-            ["Payroll Period End Date", dateLabel(inputs.periodEndDate)],
-            ["Bank Date", dateLabel(inputs.bankDate)],
-            ["Bank Debit Amount", (inputs.bankAmount / 100).toFixed(2)],
-            ["Gross Pay", (report.payLines.reduce((sum, line) => sum + line.cents, 0) / 100).toFixed(2)],
-            ["Employer Contributions", (report.contributionTotal / 100).toFixed(2)],
-            ["Total Payroll", ((report.payTotal + report.contributionTotal) / 100).toFixed(2)],
-            ["Difference", ((report.payTotal + report.contributionTotal - inputs.bankAmount) / 100).toFixed(2)],
-            ["Payroll JE Total", (journals.payroll.debitTotal / 100).toFixed(2)],
-            ["Payment JE Total", (journals.payment.debitTotal / 100).toFixed(2)],
-            ["Payroll JE Reference", journals.payroll.ref],
-            ["Payment JE Reference", journals.payment.ref],
-            ["Prepared By", dom.preparedBy.value.trim()],
-            ["Approved By", dom.approvedBy.value.trim()],
-            ["Approval Status", dom.approvalStatus.value],
-            ["Approval Date", dateLabel(parseDate(dom.approvalDate.value))],
-            [],
-            ["Validation", "Status", "Expected", "Actual", "Explanation"],
-            ...validations
-          ];
-          downloadText(rows.map(row => row.map(csvCell).join(",")).join("\r\n"),
-            `${journals.payroll.ref.replace(/-A$/, "")}-processing-report.csv`, "text/csv");
-          setMessage("Processing report downloaded. It contains no employee-level payroll details.", "success");
         } catch (error) {
           setMessage(error.message, "error");
         }
@@ -1368,14 +1243,8 @@
         input.addEventListener("input", invalidateProcessing);
         input.addEventListener("change", invalidateProcessing);
       });
-      ["preparedBy", "approvedBy", "approvalDate", "approvalStatus"].forEach(id => {
-        dom[id].addEventListener("input", refreshApproval);
-        dom[id].addEventListener("change", refreshApproval);
-      });
       dom.exportPayroll.addEventListener("click", () => exportJournal("payroll"));
       dom.exportPayment.addEventListener("click", () => exportJournal("payment"));
-      dom.exportCombined.addEventListener("click", exportCombined);
-      dom.exportReport.addEventListener("click", exportProcessingReport);
       dom.addMapping.addEventListener("click", () => addMappingRow(""));
       dom.saveClientMapping.addEventListener("click", () => {
         updateClientSettingsFromInputs();
@@ -1397,8 +1266,6 @@
 
       populateClientSelect(luxuryClient.id);
       dom.fileInfo.textContent = "No report selected.";
-      [dom.exportPayroll, dom.exportPayment, dom.exportCombined, dom.exportReport]
-        .forEach(button => { button.disabled = true; });
       if (storageLoadError) setMessage(storageLoadError, "error");
     })();
   </script>
